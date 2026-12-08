@@ -7,6 +7,7 @@ dependencies = [
     "matplotlib>=3.11.2",
     "numpy>=2.5.4",
     "pandas>=3.0.6",
+    "peft>=0.22.0",
     "requests>=2.34.2",
     "scikit-learn>=1.9.1",
     "timesfm[torch]>=3.0.2",
