@@ -190,4 +190,82 @@ The following table reports the percentage reduction in held-out MAE relative to
 |---|---:|---:|---:|
 | Dst | 15.66% | 15.64% | 15.66% |
 | Kp | 18.83% | 19.27% | 19.13% |
-| AE | 17
+| AE | 17.59% | 17.55% | 17.56% |
+
+![Combined Loss Forecast Comparison](results/figures/lora_combined_loss_vs_persistence_forecast.png)
+
+The introduction of first-order difference loss produced minimal changes in aggregate MAE relative to conventional MAE-based adaptation.
+
+Preliminary forecast visualizations also indicate that both training objectives continue to exhibit relatively smooth predictions, particularly during periods of rapid geomagnetic activity.
+
+These observations suggest that explicitly supervising first-order temporal differences may provide limited additional benefits under the investigated configurations. A dedicated temporal structure evaluation is necessary before drawing definitive conclusions.
+
+### Evaluation Metrics
+
+The experiments currently use:
+
+- **Mean Absolute Error (MAE):** Average absolute difference between forecasts and observed values.
+- **Relative MAE Improvement:** Percentage reduction in MAE compared with persistence.
+
+The final comparative evaluation will additionally investigate:
+
+- **Temporal Geometric Similarity Index (TGSI):** An evaluation metric intended to quantify geometric similarity between predicted and observed temporal sequences.
+
+TGSI will complement MAE by evaluating temporal structure rather than relying exclusively on pointwise forecasting accuracy.
+
+## Repository Structure
+
+| Notebook | Purpose |
+|---|---|
+| `01_data_preparation_preprocessing.ipynb` | Data acquisition, inspection, and preprocessing |
+| `02_zero_shot_evaluation.ipynb` | Persistence baseline, zero-shot forecasting, and context-length sensitivity |
+| `03_lora_training.ipynb` | Domain-specific adaptation, alternative training objectives, and preliminary evaluation |
+| `04_comparative_evaluation.ipynb` | Comprehensive matched evaluation and temporal structure analysis (planned) |
+
+## Project Status
+
+**Status: Zero-Shot, Context-Length, and LoRA Experiments Completed; Comprehensive Evaluation Pending**
+
+- [x] Research proposal approved
+- [x] Acquire Dst, Kp, and AE datasets
+- [x] Preprocess geomagnetic time-series data
+- [x] Establish persistence forecasting baseline
+- [x] Implement TimesFM 2.5 zero-shot evaluation
+- [x] Evaluate Dst, Kp, and AE forecasting
+- [x] Implement historical context-length sweep
+- [x] Compare zero-shot forecasts against persistence
+- [x] Implement chronological training, validation, and testing partitions
+- [x] Implement LoRA adaptation
+- [x] Implement validation-based early stopping and checkpoint selection
+- [x] Evaluate MAE-based LoRA training
+- [x] Evaluate combined MAE and first-order difference loss
+- [x] Conduct difference-loss coefficient sensitivity experiments
+- [x] Save trained LoRA adapters and experimental outputs
+- [x] Compare LoRA forecasts against persistence
+- [ ] Implement TGSI evaluation
+- [ ] Compare all forecasting methods on identical held-out windows
+- [ ] Analyze temporal structure preservation
+- [ ] Complete final research paper
+
+## Reproducibility
+
+The repository includes saved zero-shot and LoRA forecasting outputs in compressed NumPy (`.npz`) format, containing model predictions and corresponding targets.
+
+LoRA experimental outputs additionally include training histories, validation histories, best validation performance, selected epochs, and held-out evaluation metrics.
+
+Trained LoRA adapters are stored separately from the pretrained model using PEFT and the Safetensors format.
+
+Context-length experiment results are stored in JSON format.
+
+These outputs allow evaluation metrics and visualizations to be reproduced without repeating model training or inference, provided the corresponding evaluation windows are aligned.
+
+The experiments use the pretrained TimesFM 2.5 model, PyTorch, Hugging Face Transformers, and PEFT.
+
+Training was performed on an NVIDIA GeForce RTX 5070 Ti with 16 GB of VRAM.
+
+## References
+
+- [TimesFM — Google Research](https://github.com/google-research/timesfm)
+- [TimesFM 2.5 — Hugging Face](https://huggingface.co/google/timesfm-2.5-200m-transformers)
+- [World Data Center for Geomagnetism, Kyoto](https://wdc.kugi.kyoto-u.ac.jp/)
+- [Kyoto Dst Index Portal](https://wdc.kugi.kyoto-u.ac.jp/dstdir/index.html)
