@@ -277,6 +277,11 @@ Training was performed on an NVIDIA GeForce RTX 5070 Ti with 16 GB of VRAM.
 
 - [TimesFM — Google Research](https://github.com/google-research/timesfm)
 - [TimesFM 2.5 — Hugging Face](https://huggingface.co/google/timesfm-2.5-200m-transformers)
-- [World Data Center for Geomagnetism, Kyoto](https://wdc.kugi.kyoto-u.ac.jp/)
-- [Kyoto Dst Index Portal](https://wdc.kugi.kyoto-u.ac.jp/dstdir/index.html)
 - [Yu et al. (2025) — Towards Measuring and Modeling Geometric Structures in Time Series Forecasting via Image Modality](https://doi.org/10.1145/3746027.3754794) (ACM Multimedia 2025) — [arXiv](https://arxiv.org/abs/2507.23253)
+
+### Geomagnetic Data Sources
+
+- [World Data Center for Geomagnetism, Kyoto](https://wdc.kugi.kyoto-u.ac.jp/wdc/Sec3.html)
+- World Data Center for Geomagnetism, Kyoto, et al. (2015). [Geomagnetic Dst Index](https://doi.org/10.17593/14515-74000).
+- World Data Center for Geomagnetism, Kyoto, et al. (2015). [Geomagnetic AE Index](https://doi.org/10.17593/15031-54800).
+- Matzka et al. (2021). [The Geomagnetic Kp Index and Derived Indices of Geomagnetic Activity](https://doi.org/10.1029/2020SW002641). Space Weather.
