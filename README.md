@@ -136,7 +136,7 @@ All trained models are evaluated using MAE on the held-out test set, regardless 
 
 ### Zero-Shot Forecasting
 
-TimesFM 2.5 outperformed persistence across all three geomagnetic indices.
+In the original full-period evaluation, TimesFM 2.5 outperformed persistence across all three geomagnetic indices. These results are separate from the matched held-out comparison below.
 
 | Index | Persistence MAE | Zero-Shot MAE | Relative Improvement |
 |---|---:|---:|---:|
@@ -164,41 +164,45 @@ The 720-hour context achieved the lowest MAE across all three geomagnetic indice
 
 These results demonstrate context-length sensitivity without parameter updates. They do not, by themselves, establish few-shot or example-based in-context learning.
 
-### LoRA Adaptation
+### Matched Held-Out Evaluation
 
-Domain-specific LoRA adaptation was successfully implemented and evaluated on held-out geomagnetic observations.
+The original zero-shot evaluation covered the full available evaluation period, whereas LoRA was evaluated on the chronological held-out test subset. To enable a fair comparison, zero-shot inference and persistence were reevaluated on the exact test windows used for LoRA.
 
-The MAE-trained model outperformed persistence across all three indices.
+The reconstructed targets were verified against the saved LoRA targets for all three indices. The matched evaluation contains 750 Dst, 751 Kp, and 750 AE forecast windows, each with a seven-day context and a 24-hour horizon.
 
-| Index | Persistence MAE | LoRA MAE | Relative Improvement |
+#### Mean Absolute Error
+
+| Index | Persistence | Zero-Shot | LoRA (MAE) | LoRA (Combined) |
+|---|---:|---:|---:|---:|
+| Dst | 6.5493 | 5.7692 | 5.5453 | **5.5118** |
+| Kp | 0.8548 | 0.7295 | 0.6955 | **0.6945** |
+| AE | 93.5534 | 81.3849 | 77.0610 | **77.0339** |
+
+#### Relative MAE Improvement over Persistence
+
+| Index | Zero-Shot | LoRA (MAE) | LoRA (Combined) |
 |---|---:|---:|---:|
-| Dst | 6.5493 | 5.5239 | 15.66% |
-| Kp | 0.8548 | 0.6938 | 18.83% |
-| AE | 93.5534 | 77.0983 | 17.59% |
+| Dst | 11.91% | 15.33% | **15.84%** |
+| Kp | 14.65% | 18.63% | **18.75%** |
+| AE | 13.01% | 17.63% | **17.66%** |
 
-![LoRA Forecast Comparison](results/figures/lora_vs_persistence_forecast.png)
+Conventional MAE-based LoRA reduces MAE relative to zero-shot TimesFM by approximately 3.88%, 4.66%, and 5.31% for Dst, Kp, and AE, respectively. These results demonstrate that parameter-efficient domain adaptation improves aggregate forecasting accuracy across all three indices.
 
-Preliminary results indicate that domain-specific adaptation provides promising improvements in forecasting accuracy. However, a direct comparison against zero-shot TimesFM requires evaluation on identical held-out forecasting windows.
+The combined training objective achieves the lowest aggregate MAE for each index, but its additional improvement over MAE-only adaptation is small (approximately 0.60%, 0.15%, and 0.04%, respectively). Statistical significance has not been established.
 
-### First-Order Difference Loss
+The matched results above are calculated directly from the saved prediction arrays in Notebook 4 and supersede the preliminary LoRA metrics for the final comparison.
 
-The combined training objective was evaluated using two different difference-loss coefficients.
+#### Qualitative Forecast Comparison
 
-The following table reports the percentage reduction in held-out MAE relative to persistence.
+![Comparative Forecasts](results/figures/comparative_forecast.png)
 
-| Index | LoRA (MAE) | Combined (λ = 1) | Combined (λ = 2) |
-|---|---:|---:|---:|
-| Dst | 15.66% | 15.64% | 15.66% |
-| Kp | 18.83% | 19.27% | 19.13% |
-| AE | 17.59% | 17.55% | 17.56% |
+The figure shows the first five consecutive 24-hour forecast windows for each index on a common elapsed-time scale. Vertical dotted lines identify forecast boundaries; the plotted sequences are not single 120-hour forecasts.
 
-![Combined Loss Forecast Comparison](results/figures/lora_combined_loss_vs_persistence_forecast.png)
+- **Dst:** Domain adaptation corrects some of the zero-shot model's overestimation but retains a similar trajectory, failing to capture the major negative excursion during the initial 24 hours.
+- **Kp:** The TimesFM configurations exhibit similar trajectories, with relatively small differences in predicted values.
+- **AE:** All TimesFM configurations substantially underestimate rapid fluctuations in the displayed windows despite outperforming persistence in aggregate MAE.
 
-The introduction of first-order difference loss produced minimal changes in aggregate MAE relative to conventional MAE-based adaptation.
-
-Preliminary forecast visualizations also indicate that both training objectives continue to exhibit relatively smooth predictions, particularly during periods of rapid geomagnetic activity.
-
-These observations suggest that explicitly supervising first-order temporal differences may provide limited additional benefits under the investigated configurations. A dedicated temporal structure evaluation is necessary before drawing definitive conclusions.
+These qualitative observations suggest that improved pointwise accuracy does not necessarily imply improved temporal structure preservation. First-order difference supervision does not visibly resolve oversmoothing in these examples. A dedicated TGSI evaluation remains necessary to quantify structural fidelity across the test set.
 
 ### Evaluation Metrics
 
@@ -207,11 +211,16 @@ The experiments currently use:
 - **Mean Absolute Error (MAE):** Average absolute difference between forecasts and observed values.
 - **Relative MAE Improvement:** Percentage reduction in MAE compared with persistence.
 
-The final comparative evaluation will additionally investigate:
+The remaining temporal structure evaluation will investigate:
 
-- **Temporal Geometric Similarity Index (TGSI):** An evaluation metric intended to quantify geometric similarity between predicted and observed temporal sequences.
+- **Time Series Geometric Structure Index (TGSI):** An
+  image-based evaluation metric proposed by Yu et al. (2025)
+  that quantifies the geometric structural similarity
+  between predicted and observed time series.
 
-TGSI will complement MAE by evaluating temporal structure rather than relying exclusively on pointwise forecasting accuracy.
+TGSI complements MAE by evaluating temporal structure
+rather than relying exclusively on pointwise forecasting
+accuracy.
 
 ## Repository Structure
 
@@ -220,11 +229,11 @@ TGSI will complement MAE by evaluating temporal structure rather than relying ex
 | `01_data_preparation_preprocessing.ipynb` | Data acquisition, inspection, and preprocessing |
 | `02_zero_shot_evaluation.ipynb` | Persistence baseline, zero-shot forecasting, and context-length sensitivity |
 | `03_lora_training.ipynb` | Domain-specific adaptation, alternative training objectives, and preliminary evaluation |
-| `04_comparative_evaluation.ipynb` | Comprehensive matched evaluation and temporal structure analysis (planned) |
+| `04_comparative_evaluation.ipynb` | Matched held-out MAE evaluation, comparative visualization, and temporal structure analysis (TGSI pending) |
 
 ## Project Status
 
-**Status: Zero-Shot, Context-Length, and LoRA Experiments Completed; Comprehensive Evaluation Pending**
+**Status: Zero-Shot, Context-Length, LoRA, and Matched MAE Evaluation Completed; TGSI Pending**
 
 - [x] Research proposal approved
 - [x] Acquire Dst, Kp, and AE datasets
@@ -242,8 +251,9 @@ TGSI will complement MAE by evaluating temporal structure rather than relying ex
 - [x] Conduct difference-loss coefficient sensitivity experiments
 - [x] Save trained LoRA adapters and experimental outputs
 - [x] Compare LoRA forecasts against persistence
+- [x] Compare all forecasting methods on identical held-out windows
+- [x] Generate comparative forecast visualizations
 - [ ] Implement TGSI evaluation
-- [ ] Compare all forecasting methods on identical held-out windows
 - [ ] Analyze temporal structure preservation
 - [ ] Complete final research paper
 
@@ -257,7 +267,7 @@ Trained LoRA adapters are stored separately from the pretrained model using PEFT
 
 Context-length experiment results are stored in JSON format.
 
-These outputs allow evaluation metrics and visualizations to be reproduced without repeating model training or inference, provided the corresponding evaluation windows are aligned.
+Matched held-out zero-shot predictions and targets are stored separately in `results/comparative/` as `{index}_zero_shot_test.npz`. Notebook 4 reconstructs the chronological test windows, verifies target alignment, and calculates persistence and comparative MAE. Saved predictions allow the matched evaluation to be reproduced without repeating model training or inference.
 
 The experiments use the pretrained TimesFM 2.5 model, PyTorch, Hugging Face Transformers, and PEFT.
 
@@ -269,3 +279,4 @@ Training was performed on an NVIDIA GeForce RTX 5070 Ti with 16 GB of VRAM.
 - [TimesFM 2.5 — Hugging Face](https://huggingface.co/google/timesfm-2.5-200m-transformers)
 - [World Data Center for Geomagnetism, Kyoto](https://wdc.kugi.kyoto-u.ac.jp/)
 - [Kyoto Dst Index Portal](https://wdc.kugi.kyoto-u.ac.jp/dstdir/index.html)
+- [Yu et al. (2025) — Towards Measuring and Modeling Geometric Structures in Time Series Forecasting via Image Modality](https://doi.org/10.1145/3746027.3754794) (ACM Multimedia 2025) — [arXiv](https://arxiv.org/abs/2507.23253)
