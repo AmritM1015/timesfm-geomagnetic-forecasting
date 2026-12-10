@@ -204,23 +204,110 @@ The figure shows the first five consecutive 24-hour forecast windows for each in
 
 These qualitative observations suggest that improved pointwise accuracy does not necessarily imply improved temporal structure preservation. First-order difference supervision does not visibly resolve oversmoothing in these examples. A dedicated TGSI evaluation remains necessary to quantify structural fidelity across the test set.
 
+These qualitative observations suggest that improved pointwise accuracy does not necessarily imply improved temporal structure preservation. First-order difference supervision does not visibly resolve oversmoothing in these examples.
+
+#### Temporal Structure Preservation
+
+Temporal structure preservation is evaluated using an independently implemented version of the Time Series Geometric Structure Index (TGSI), proposed by Yu et al. (2025).
+
+TGSI transforms predicted and observed time series into two-dimensional image representations and evaluates their geometric similarity using luminance and covariance similarity components.
+
+The implementation consists of:
+
+- Shared min-max normalization across all forecasting methods and ground truth within each forecast window.
+- Spatial mapping of normalized observations onto a two-dimensional image.
+- Vertical exponential intensity expansion.
+- Luminance similarity calculation.
+- Vertical average pooling before covariance similarity calculation.
+- Calculation of TGSI as the product of luminance and covariance similarity.
+
+The following image transformation parameters are used:
+
+| Parameter | Value |
+|---|---|
+| Image height | 100 pixels |
+| Image width | Number of forecast observations |
+| Intensity decay function | Exponential |
+| Decay coefficient | 1.0 |
+| Vertical downsampling factor | 2 |
+| Temporal downsampling | None |
+| Pixel intensity range | [0, 1] |
+
+TGSI is calculated independently for each 24-hour forecast window and averaged across the held-out test set.
+
+#### TGSI Implementation Validation
+
+The implementation is evaluated using controlled transformations of a ground-truth sequence.
+
+| Validation Test | Observed Behavior |
+|---|---|
+| Identical sequences | TGSI = 1.0 |
+| Increasing amplitude offsets | Progressively decreasing TGSI |
+| Reversed temporal sequence | TGSI approximately 0.1281 |
+
+These tests demonstrate that the implementation responds to both amplitude discrepancies and changes in temporal arrangement.
+
+#### Mean TGSI Results
+
+Higher TGSI indicates greater geometric similarity.
+
+| Index | Persistence | Zero-Shot | LoRA (MAE) | LoRA (Combined) |
+|---|---:|---:|---:|---:|
+| Dst | **0.065083** | 0.047224 | 0.047799 | 0.047455 |
+| Kp | **0.151375** | 0.038332 | 0.042555 | 0.043498 |
+| AE | **0.133168** | 0.122218 | 0.129725 | 0.128069 |
+
+Both LoRA configurations improve mean TGSI relative to zero-shot TimesFM across all three geomagnetic indices.
+
+However, incorporating first-order difference loss does not consistently improve geometric similarity relative to conventional MAE-based adaptation. The combined objective achieves higher TGSI for Kp but slightly lower scores for Dst and AE.
+
+Persistence achieves the highest mean TGSI across all three indices, despite exhibiting inferior MAE performance.
+
+These results demonstrate a disagreement between pointwise forecasting accuracy and geometric similarity under the implemented metric. Improvements in MAE do not necessarily correspond to improvements in TGSI.
+
+The experimental results do not establish that incorporating first-order difference loss consistently improves temporal structure preservation.
+
+#### TGSI Limitations
+
+The TGSI implementation follows the conceptual formulation presented by Yu et al. (2025), with independently selected image transformation and downsampling parameters.
+
+The normalization convention, image resolution, exponential intensity decay, and vertical average pooling configuration represent implementation choices.
+
+Exact numerical equivalence to the original authors' implementation has not been established.
+
+Sensitivity to alternative image transformation parameters has not been systematically evaluated. Consequently, the reported TGSI results should be interpreted within the context of the selected configuration.
+
+The unexpectedly strong performance of persistence also warrants further investigation into how the metric responds to relatively constant forecasts and varying geomagnetic activity.
+
 ### Evaluation Metrics
 
-The experiments currently use:
+The experiments use three complementary evaluation metrics:
 
 - **Mean Absolute Error (MAE):** Average absolute difference between forecasts and observed values.
 - **Relative MAE Improvement:** Percentage reduction in MAE compared with persistence.
+- **Time Series Geometric Structure Index (TGSI):** An image-based metric proposed by Yu et al. (2025) that evaluates geometric similarity between predicted and observed time series.
 
-The remaining temporal structure evaluation will investigate:
+MAE and relative MAE improvement quantify pointwise forecasting accuracy, while TGSI provides an additional perspective on temporal structure preservation.
 
-- **Time Series Geometric Structure Index (TGSI):** An
-  image-based evaluation metric proposed by Yu et al. (2025)
-  that quantifies the geometric structural similarity
-  between predicted and observed time series.
+All comparative metrics are calculated using identical held-out forecasting windows across the four forecasting methods.
 
-TGSI complements MAE by evaluating temporal structure
-rather than relying exclusively on pointwise forecasting
-accuracy.
+## Summary of Findings
+
+The completed experiments establish the following observations:
+
+1. **Zero-Shot Transferability:** TimesFM 2.5 achieves lower MAE than persistence across all three geomagnetic indices without domain-specific training.
+
+2. **Historical Context-Length Sensitivity:** Increasing historical context improves zero-shot forecasting accuracy, with the 720-hour context achieving the lowest MAE among the evaluated configurations.
+
+3. **Parameter-Efficient Domain Adaptation:** LoRA fine-tuning improves forecasting accuracy across all three indices while updating approximately 0.7034% of the model parameters.
+
+4. **Alternative Training Objectives:** Incorporating first-order difference loss produces marginal additional improvements in MAE but does not consistently improve geometric similarity relative to MAE-only adaptation.
+
+5. **Temporal Structure Preservation:** Both LoRA configurations improve TGSI relative to zero-shot forecasting. However, persistence achieves the highest TGSI under the implemented metric despite its inferior MAE.
+
+6. **Limitations of Numerical Accuracy:** Qualitative forecast comparisons reveal continued oversmoothing and difficulty reproducing rapid geomagnetic fluctuations, demonstrating that lower aggregate forecasting error does not necessarily imply accurate reproduction of temporal dynamics.
+
+Overall, the results support the effectiveness of parameter-efficient domain adaptation for improving geomagnetic forecasting accuracy. However, the experiments do not establish that first-order difference supervision consistently improves temporal structure preservation.
 
 ## Repository Structure
 
@@ -229,11 +316,11 @@ accuracy.
 | `01_data_preparation_preprocessing.ipynb` | Data acquisition, inspection, and preprocessing |
 | `02_zero_shot_evaluation.ipynb` | Persistence baseline, zero-shot forecasting, and context-length sensitivity |
 | `03_lora_training.ipynb` | Domain-specific adaptation, alternative training objectives, and preliminary evaluation |
-| `04_comparative_evaluation.ipynb` | Matched held-out MAE evaluation, comparative visualization, and temporal structure analysis (TGSI pending) |
+| `04_comparative_evaluation.ipynb` | Matched held-out MAE evaluation, comparative visualization, TGSI implementation, validation, and temporal structure analysis |
 
 ## Project Status
 
-**Status: Zero-Shot, Context-Length, LoRA, and Matched MAE Evaluation Completed; TGSI Pending**
+**Status: Experimental Development and Evaluation Completed; Research Paper Pending**
 
 - [x] Research proposal approved
 - [x] Acquire Dst, Kp, and AE datasets
@@ -253,8 +340,9 @@ accuracy.
 - [x] Compare LoRA forecasts against persistence
 - [x] Compare all forecasting methods on identical held-out windows
 - [x] Generate comparative forecast visualizations
-- [ ] Implement TGSI evaluation
-- [ ] Analyze temporal structure preservation
+- [x] Implement TGSI evaluation
+- [x] Conduct TGSI implementation sanity checks
+- [x] Analyze temporal structure preservation
 - [ ] Complete final research paper
 
 ## Reproducibility
@@ -272,6 +360,10 @@ Matched held-out zero-shot predictions and targets are stored separately in `res
 The experiments use the pretrained TimesFM 2.5 model, PyTorch, Hugging Face Transformers, and PEFT.
 
 Training was performed on an NVIDIA GeForce RTX 5070 Ti with 16 GB of VRAM.
+
+Notebook 4 additionally implements TGSI evaluation directly from the matched held-out forecasting outputs. Shared normalization bounds are calculated independently for each forecast window across all four forecasting methods and their common ground truth.
+
+Individual TGSI scores, means, and standard deviations are computed for each forecasting method and geomagnetic index. The evaluation can be reproduced using the existing saved forecasts without additional model training or inference.
 
 ## References
 
